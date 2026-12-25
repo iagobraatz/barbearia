@@ -10,6 +10,9 @@ Aplicação web para a equipe de uma barbearia organizar clientes, barbeiros, se
 - Agenda por dia, com conclusão e cancelamento de horários
 - Horário final calculado pela duração do serviço
 - Preço registrado no momento do agendamento, preservando o histórico
+- Lista de horários livres por barbeiro e serviço
+- Reagendamento sem precisar cancelar
+- Expediente de segunda a sábado, das 9h às 19h
 - Resumo de atendimentos e faturamento do dia
 - Confirmação de horário pelo WhatsApp
 
@@ -44,7 +47,7 @@ Crie o banco `barbearia_teste` (os dados dele são apagados a cada teste) e rode
 ```
 .\mvnw test
 ```
-Cobrem login, horários sobrepostos, cancelamento e pedidos simultâneos. O GitHub Actions roda os testes, o lint e o build a cada push.
+Cobrem login, horários sobrepostos, expediente, reagendamento, horários livres, cancelamento e pedidos simultâneos. O GitHub Actions roda os testes, o lint e o build a cada push.
 
 ## API
 Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
@@ -56,6 +59,8 @@ Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
 | PUT, DELETE | `/api/{recurso}/{id}` | Editar e excluir |
 | GET | `/api/agendamentos?dia=AAAA-MM-DD` | Agenda do dia |
 | POST | `/api/agendamentos` | Agendar |
+| PUT | `/api/agendamentos/{id}` | Reagendar |
+| GET | `/api/agendamentos/horarios?dia=&barbeiroId=&servicoId=` | Horários livres |
 | PATCH | `/api/agendamentos/{id}/CONCLUIDO` ou `/CANCELADO` | Mudar status |
 
 ## Estrutura

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 
 const regras = {
@@ -15,8 +15,9 @@ export default function Cadastro({ rota, titulo, campos }) {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
-  const carregar = () => api('/' + rota).then(setItens).catch(x => setErro(x.message))
-  useEffect(() => { carregar() }, [])
+  const carregar = useCallback(
+    () => api('/' + rota).then(setItens).catch(x => setErro(x.message)), [rota])
+  useEffect(() => { carregar() }, [carregar])
 
   async function executar(acao) {
     setOcupado(true)

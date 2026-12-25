@@ -1,20 +1,18 @@
 package com.barbearia.backend;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotNull;
 import java.time.*;
-import java.time.format.DateTimeParseException;
-import java.util.*;
-import org.springframework.dao.ConcurrencyFailureException;
-import org.springframework.dao.DataIntegrityViolationException;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController @RequestMapping("/api/agendamentos")
 class AgendamentoController {
+    private static final LocalTime ABERTURA = LocalTime.of(9, 0);
+    private static final LocalTime FECHAMENTO = LocalTime.of(19, 0);
+
     record Novo(@NotNull Long clienteId, @NotNull Long barbeiroId, @NotNull Long servicoId,
                 @NotNull LocalDateTime inicio) {}
 
@@ -29,57 +27,79 @@ class AgendamentoController {
 
     @GetMapping
     List<Agendamento> doDia(@RequestParam String dia) {
+        return agenda(LocalDate.parse(dia));
+    }
+
+    @GetMapping("/horarios")
+    List<String> horarios(@RequestParam String dia, @RequestParam Long barbeiroId,
+                          @RequestParam Long servicoId, @RequestParam(required = false) Long ignorar) {
         var d = LocalDate.parse(dia);
-        return repo.findByInicioGreaterThanEqualAndInicioLessThanOrderByInicio(
-                d.atStartOfDay(), d.plusDays(1).atStartOfDay());
+        var duracao = servicos.findById(servicoId).orElseThrow().duracaoMinutos;
+        var ocupados = agenda(d).stream().filter(a -> a.barbeiro.id.equals(barbeiroId)
+                && !a.status.equals("CANCELADO") && !a.id.equals(ignorar)).toList();
+        var livres = new ArrayList<String>();
+        for (var hora = d.atTime(ABERTURA); !hora.plusMinutes(duracao).isAfter(d.atTime(FECHAMENTO));
+             hora = hora.plusMinutes(15)) {
+            var inicio = hora;
+            var fim = hora.plusMinutes(duracao);
+            if (problema(inicio, fim) == null
+                    && ocupados.stream().noneMatch(a -> inicio.isBefore(a.fim) && fim.isAfter(a.inicio)))
+                livres.add(inicio.toLocalTime().toString());
+        }
+        return livres;
     }
 
     @PostMapping
     ResponseEntity<?> criar(@Valid @RequestBody Novo n) {
-        if (n.inicio().isBefore(LocalDateTime.now().minusMinutes(15)))
-            return Erros.resposta(400, "Não dá para agendar em um horário que já passou.");
-        var a = new Agendamento();
-        a.cliente = clientes.findById(n.clienteId()).orElseThrow();
-        a.barbeiro = barbeiros.findById(n.barbeiroId()).orElseThrow();
-        a.servico = servicos.findById(n.servicoId()).orElseThrow();
-        a.precoCobrado = a.servico.preco;
-        a.inicio = n.inicio();
-        a.fim = n.inicio().plusMinutes(a.servico.duracaoMinutos);
-        return ResponseEntity.ok(repo.save(a));
+        return salvar(new Agendamento(), n);
+    }
+
+    @PutMapping("/{id}")
+    ResponseEntity<?> reagendar(@PathVariable Long id, @Valid @RequestBody Novo n) {
+        var a = repo.findById(id).orElseThrow();
+        if (!a.status.equals("AGENDADO")) return naoAgendado();
+        return salvar(a, n);
     }
 
     @PatchMapping("/{id}/{status:CONCLUIDO|CANCELADO}")
     ResponseEntity<?> mudar(@PathVariable Long id, @PathVariable String status) {
         var a = repo.findById(id).orElseThrow();
-        if (!a.status.equals("AGENDADO"))
-            return Erros.resposta(409, "Só dá para alterar um horário que ainda está agendado.");
+        if (!a.status.equals("AGENDADO")) return naoAgendado();
         a.status = status;
         return ResponseEntity.ok(repo.save(a));
     }
-}
 
-@RestControllerAdvice
-class Erros {
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    ResponseEntity<Map<String, String>> conflito(DataIntegrityViolationException e) {
-        var msg = String.valueOf(e.getMostSpecificCause().getMessage()).contains("sem_conflito")
-                ? "Esse barbeiro já tem um horário nesse período."
-                : "Não foi possível: o registro está em uso ou é inválido.";
-        return resposta(409, msg);
+    private ResponseEntity<?> salvar(Agendamento a, Novo n) {
+        var servico = servicos.findById(n.servicoId()).orElseThrow();
+        var fim = n.inicio().plusMinutes(servico.duracaoMinutos);
+        var problema = problema(n.inicio(), fim);
+        if (problema != null) return Erros.resposta(400, problema);
+        // Mantém o preço combinado se o serviço não mudou
+        if (a.servico == null || !a.servico.id.equals(servico.id)) a.precoCobrado = servico.preco;
+        a.servico = servico;
+        a.cliente = clientes.findById(n.clienteId()).orElseThrow();
+        a.barbeiro = barbeiros.findById(n.barbeiroId()).orElseThrow();
+        a.inicio = n.inicio();
+        a.fim = fim;
+        return ResponseEntity.ok(repo.save(a));
     }
 
-    // Disputas simultâneas pelo mesmo horário podem virar deadlock no PostgreSQL
-    @ExceptionHandler(ConcurrencyFailureException.class)
-    ResponseEntity<?> disputa() { return resposta(409, "Outro agendamento foi feito ao mesmo tempo. Tente de novo."); }
+    private List<Agendamento> agenda(LocalDate d) {
+        return repo.findByInicioGreaterThanEqualAndInicioLessThanOrderByInicio(
+                d.atStartOfDay(), d.plusDays(1).atStartOfDay());
+    }
 
-    @ExceptionHandler(NoSuchElementException.class)
-    ResponseEntity<?> naoEncontrado() { return resposta(404, "Registro não encontrado."); }
+    private String problema(LocalDateTime inicio, LocalDateTime fim) {
+        if (inicio.isBefore(LocalDateTime.now().minusMinutes(15)))
+            return "Não dá para agendar em um horário que já passou.";
+        if (inicio.getDayOfWeek() == DayOfWeek.SUNDAY)
+            return "A barbearia não abre aos domingos.";
+        if (inicio.toLocalTime().isBefore(ABERTURA) || fim.isAfter(inicio.toLocalDate().atTime(FECHAMENTO)))
+            return "Fora do expediente: das 9h às 19h.";
+        return null;
+    }
 
-    @ExceptionHandler({DateTimeParseException.class, MethodArgumentNotValidException.class,
-            HttpMessageNotReadableException.class, MissingServletRequestParameterException.class})
-    ResponseEntity<?> invalido() { return resposta(400, "Confira os dados informados."); }
-
-    static ResponseEntity<Map<String, String>> resposta(int status, String msg) {
-        return ResponseEntity.status(status).body(Map.of("erro", msg));
+    private ResponseEntity<?> naoAgendado() {
+        return Erros.resposta(409, "Só dá para alterar um horário que ainda está agendado.");
     }
 }

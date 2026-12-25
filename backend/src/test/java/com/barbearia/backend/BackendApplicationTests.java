@@ -1,11 +1,13 @@
 package com.barbearia.backend;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.Collections;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -31,6 +33,8 @@ class BackendApplicationTests {
     @Autowired BarbeiroRepo barbeiros;
     @Autowired ServicoRepo servicos;
 
+    // Sempre a próxima segunda, para os testes não caírem em um domingo
+    private final LocalDate segunda = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY));
     private String corpo;
 
     @BeforeEach
@@ -52,7 +56,7 @@ class BackendApplicationTests {
         corpo = """
                 {"clienteId":%d,"barbeiroId":%d,"servicoId":%d,"inicio":"%sT%%s:00"}"""
                 .formatted(clientes.save(cliente).id, barbeiros.save(barbeiro).id,
-                        servicos.save(servico).id, LocalDate.now().plusDays(1));
+                        servicos.save(servico).id, segunda);
     }
 
     private int status(MockHttpServletRequestBuilder pedido) throws Exception {
@@ -67,6 +71,37 @@ class BackendApplicationTests {
     private int login(String senha) throws Exception {
         return status(post("/api/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"usuario\":\"teste\",\"senha\":\"" + senha + "\"}"));
+    }
+
+    @Test
+    void respeitaOExpediente() throws Exception {
+        assertEquals(400, agendar("08:45"));
+        assertEquals(400, agendar("18:45"));
+        assertEquals(200, agendar("18:30"));
+    }
+
+    @Test
+    void reagendaSemSobrepor() throws Exception {
+        assertEquals(200, agendar("10:00"));
+        var caminho = "/api/agendamentos/" + agendamentos.findAll().getFirst().id;
+        assertEquals(200, agendar("11:00"));
+        assertEquals(409, status(put(caminho).with(jwt())
+                .contentType(MediaType.APPLICATION_JSON).content(corpo.formatted("11:15"))));
+        assertEquals(200, status(put(caminho).with(jwt())
+                .contentType(MediaType.APPLICATION_JSON).content(corpo.formatted("10:15"))));
+    }
+
+    @Test
+    void listaSomenteHorariosLivres() throws Exception {
+        assertEquals(200, agendar("10:00"));
+        var livres = mvc.perform(get("/api/agendamentos/horarios").with(jwt())
+                        .param("dia", segunda.toString())
+                        .param("barbeiroId", "" + barbeiros.findAll().getFirst().id)
+                        .param("servicoId", "" + servicos.findAll().getFirst().id))
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(livres.contains("09:30"));
+        assertFalse(livres.contains("09:45"));
+        assertTrue(livres.contains("10:30"));
     }
 
     @Test

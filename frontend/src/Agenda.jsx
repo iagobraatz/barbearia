@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 
 const hoje = () => new Date().toLocaleDateString('sv-SE')
@@ -10,9 +10,26 @@ export default function Agenda() {
   const [opcoes, setOpcoes] = useState({})
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [form, setForm] = useState({})
+  const [editando, setEditando] = useState(null)
+  const [livres, setLivres] = useState([])
+  const { barbeiroId, servicoId } = form
+  const ignorar = editando?.id
+  const horaEscolhida = livres.includes(form.hora) ? form.hora : ''
 
-  const carregar = () => api('/agendamentos?dia=' + dia).then(setItens).catch(x => setErro(x.message))
-  useEffect(() => { if (dia) carregar() }, [dia])
+  const carregar = useCallback(async () => {
+    if (!dia) return
+    try { setItens(await api('/agendamentos?dia=' + dia)) } catch (x) { setErro(x.message) }
+  }, [dia])
+  useEffect(() => { carregar() }, [carregar])
+  useEffect(() => {
+    if (!dia || !barbeiroId || !servicoId) return
+    let atual = true
+    const consulta = new URLSearchParams({ dia, barbeiroId, servicoId, ...(ignorar && { ignorar }) })
+    api('/agendamentos/horarios?' + consulta)
+      .then(h => atual && setLivres(h)).catch(x => setErro(x.message))
+    return () => { atual = false }
+  }, [dia, barbeiroId, servicoId, ignorar, itens])
   useEffect(() => {
     listas.forEach(([, , rota]) =>
       api('/' + rota).then(d => setOpcoes(o => ({ ...o, [rota]: d }))).catch(x => setErro(x.message)))
@@ -24,14 +41,25 @@ export default function Agenda() {
     setOcupado(false)
   }
 
+  function limpar() {
+    setForm({})
+    setEditando(null)
+  }
+
   function agendar(e) {
     e.preventDefault()
-    const formulario = e.target
-    const { hora, ...d } = Object.fromEntries(new FormData(formulario))
+    const { hora, ...d } = form
+    const corpo = { ...d, inicio: `${dia}T${hora}:00` }
     executar(async () => {
-      await api('/agendamentos', 'POST', { ...d, inicio: `${dia}T${hora}:00` })
-      formulario.reset()
+      await api(editando ? `/agendamentos/${editando.id}` : '/agendamentos', editando ? 'PUT' : 'POST', corpo)
+      limpar()
     })
+  }
+
+  function reagendar(a) {
+    setEditando(a)
+    setForm({ clienteId: a.cliente.id, barbeiroId: a.barbeiro.id, servicoId: a.servico.id, hora: a.inicio.slice(11, 16) })
+    window.scrollTo(0, 0)
   }
 
   function mudarDia(n) {
@@ -58,15 +86,22 @@ export default function Agenda() {
         <button onClick={() => mudarDia(1)}>Próximo</button>
       </div>
       <input aria-label="Data da agenda" type="date" value={dia} onChange={e => { setErro(''); setDia(e.target.value) }} />
+      {editando && <p>Reagendando {editando.cliente.nome}. Escolha a data acima e o novo horário.</p>}
       <form onSubmit={agendar}>
         {listas.map(([nome, rotulo, rota]) => (
-          <select key={nome} aria-label={rotulo} name={nome} required defaultValue="">
+          <select key={nome} aria-label={rotulo} required value={form[nome] ?? ''}
+            onChange={e => setForm({ ...form, [nome]: e.target.value })}>
             <option value="" disabled>{rotulo}</option>
             {opcoes[rota]?.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
           </select>
         ))}
-        <input aria-label="Horário" name="hora" type="time" required />
-        <button disabled={ocupado}>Agendar</button>
+        <select aria-label="Horário" required value={horaEscolhida}
+          onChange={e => setForm({ ...form, hora: e.target.value })}>
+          <option value="" disabled>{barbeiroId && servicoId && !livres.length ? 'Sem horários livres' : 'Horário'}</option>
+          {barbeiroId && servicoId && livres.map(h => <option key={h}>{h}</option>)}
+        </select>
+        <button disabled={ocupado}>{editando ? 'Salvar novo horário' : 'Agendar'}</button>
+        {editando && <button type="button" onClick={limpar}>Desistir</button>}
       </form>
       <p className="erro" role="alert">{erro}</p>
       <p>{itens.filter(a => a.status !== 'CANCELADO').length} atendimento(s) no dia. Faturado: {faturado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
@@ -75,8 +110,9 @@ export default function Agenda() {
         {itens.map(a => (
           <li key={a.id} className={a.status}>
             <b>{a.inicio.slice(11, 16)} às {a.fim.slice(11, 16)}</b>
-            <span>{a.cliente.nome}: {a.servico.nome} com {a.barbeiro.nome} ({a.status.toLowerCase()})</span>
+            <span>{a.cliente.nome}: {a.servico.nome} com {a.barbeiro.nome} ({a.status.toLowerCase().replace('concluido', 'concluído')})</span>
             {a.status === 'AGENDADO' && <>
+              <button disabled={ocupado} onClick={() => reagendar(a)}>Reagendar</button>
               {a.cliente.telefone?.replace(/\D/g, '').length >= 10 &&
                 <a href={whatsapp(a)} target="_blank" rel="noreferrer">WhatsApp</a>}
               <button disabled={ocupado} onClick={() => executar(() => api(`/agendamentos/${a.id}/CONCLUIDO`, 'PATCH'))}>Concluir</button>
