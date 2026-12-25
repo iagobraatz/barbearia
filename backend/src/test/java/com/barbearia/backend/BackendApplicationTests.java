@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
+import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -102,6 +104,25 @@ class BackendApplicationTests {
         assertTrue(livres.contains("09:30"));
         assertFalse(livres.contains("09:45"));
         assertTrue(livres.contains("10:30"));
+    }
+
+    @Test
+    void somenteAdminAlteraBarbeiros() throws Exception {
+        var admin = jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        var novo = post("/api/barbeiros").contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Novo\"}");
+        assertEquals(403, status(novo.with(jwt())));
+        assertEquals(200, status(novo.with(admin)));
+        assertEquals(200, status(get("/api/barbeiros").with(jwt())));
+    }
+
+    @Test
+    void tokenDoAdminLiberaUsuarios() throws Exception {
+        var resposta = mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"usuario\":\"teste\",\"senha\":\"teste123\"}"))
+                .andReturn().getResponse().getContentAsString();
+        String token = JsonPath.read(resposta, "$.token");
+        assertEquals(200, status(get("/api/usuarios").header("Authorization", "Bearer " + token)));
+        assertEquals(403, status(get("/api/usuarios").with(jwt())));
     }
 
     @Test
