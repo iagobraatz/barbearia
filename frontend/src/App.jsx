@@ -1,0 +1,57 @@
+import { useState } from 'react'
+import { NavLink, Navigate, Routes, Route } from 'react-router'
+import { api } from './api'
+import Agenda from './Agenda.jsx'
+import Cadastro from './Cadastro.jsx'
+
+const cadastros = {
+  clientes: { titulo: 'Clientes', campos: [['nome', 'Nome'], ['telefone', 'Telefone']] },
+  barbeiros: { titulo: 'Barbeiros', campos: [['nome', 'Nome']] },
+  servicos: { titulo: 'Serviços', campos: [['nome', 'Nome'], ['preco', 'Preço (R$)', 'number'], ['duracaoMinutos', 'Duração (min)', 'number']] },
+}
+
+export default function App() {
+  const [token, setToken] = useState(sessionStorage.getItem('token'))
+  const [erro, setErro] = useState('')
+
+  async function entrar(e) {
+    e.preventDefault()
+    setErro('')
+    try {
+      const r = await api('/login', 'POST', Object.fromEntries(new FormData(e.target)))
+      sessionStorage.setItem('token', r.token)
+      setToken(r.token)
+    } catch (x) { setErro(x.message) }
+  }
+
+  if (!token) return (
+    <main className="login">
+      <h1>Barbearia</h1>
+      <form onSubmit={entrar}>
+        <input name="usuario" placeholder="Usuário" required />
+        <input name="senha" type="password" placeholder="Senha" required />
+        <button>Entrar</button>
+        <p className="erro">{erro}</p>
+      </form>
+    </main>
+  )
+
+  return (
+    <>
+      <nav>
+        <NavLink to="/">Agenda</NavLink>
+        {Object.entries(cadastros).map(([k, v]) => <NavLink key={k} to={'/' + k}>{v.titulo}</NavLink>)}
+        <button onClick={() => { sessionStorage.clear(); setToken(null) }}>Sair</button>
+      </nav>
+      <main>
+        <Routes>
+          <Route path="/" element={<Agenda />} />
+          {Object.entries(cadastros).map(([k, v]) => (
+            <Route key={k} path={'/' + k} element={<Cadastro key={k} rota={k} {...v} />} />
+          ))}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </>
+  )
+}

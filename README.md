@@ -1,0 +1,59 @@
+# Barbearia: sistema de agendamento
+
+Aplicação web para a equipe de uma barbearia organizar clientes, barbeiros, serviços e horários. Projeto de estudo e portfólio, feito para rodar localmente.
+
+## Funcionalidades
+- Login com token JWT (válido por 8 horas)
+- Cadastro, edição e exclusão de clientes, barbeiros e serviços
+- Agenda por dia, com conclusão e cancelamento de horários
+- Horário final calculado pela duração do serviço
+
+## Destaques técnicos
+- O próprio PostgreSQL impede horários sobrepostos para o mesmo barbeiro (`exclude using gist`), mesmo com requisições simultâneas. Horários cancelados liberam a vaga.
+- Banco versionado com Flyway
+- API sem sessão, protegida com Spring Security
+
+## Tecnologias
+Java 21, Spring Boot 4.2, Spring Data JPA, PostgreSQL, React 19, React Router e Vite.
+
+## Como rodar
+Pré-requisitos: JDK 21, Node.js 26 e PostgreSQL.
+
+1. Crie um banco chamado `barbearia`. O usuário esperado é `postgres`.
+2. Copie `backend/application-local.properties.example` para `backend/src/main/resources/application-local.properties` e preencha a senha do banco, o usuário e a senha de acesso e o segredo do JWT (32 caracteres ou mais).
+3. Inicie o backend (porta 8080):
+   ```
+   cd backend
+   .\mvnw spring-boot:run      # Linux/macOS: ./mvnw spring-boot:run
+   ```
+4. Em outro terminal, inicie o frontend:
+   ```
+   cd frontend
+   npm install
+   npm run dev
+   ```
+5. Acesse http://localhost:5173
+
+## API
+Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
+
+| Método | Rota | Função |
+|---|---|---|
+| POST | `/api/login` | Entrar |
+| GET, POST | `/api/clientes`, `/api/barbeiros`, `/api/servicos` | Listar e criar |
+| PUT, DELETE | `/api/{recurso}/{id}` | Editar e excluir |
+| GET | `/api/agendamentos?dia=AAAA-MM-DD` | Agenda do dia |
+| POST | `/api/agendamentos` | Agendar |
+| PATCH | `/api/agendamentos/{id}/CONCLUIDO` ou `/CANCELADO` | Mudar status |
+
+## Estrutura
+- `backend/`: API em Spring Boot (migrações em `src/main/resources/db/migration`)
+- `frontend/`: interface em React
+
+## Próximos passos
+- Testes da regra de conflito com Testcontainers
+- Docker Compose para o banco
+- Página para o cliente marcar o próprio horário
+
+## Autor
+**Iago Kainan Bubolz Braatz**, [github.com/iagobraatz](https://github.com/iagobraatz)

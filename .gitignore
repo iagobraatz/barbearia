@@ -1,0 +1,13 @@
+**/application-local.properties
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+HELP.md
+**/.github/modernize/
+node_modules/
+dist/
+target/

@@ -1,0 +1,4 @@
+spring.datasource.password=SUA_SENHA_DO_POSTGRES
+app.admin.usuario=admin
+app.admin.senha=ESCOLHA_UMA_SENHA
+app.jwt.segredo=TEXTO_COM_PELO_MENOS_32_CARACTERES

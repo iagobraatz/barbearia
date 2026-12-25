@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react'
+import { api } from './api'
+
+const regras = {
+  nome: { maxLength: 100 }, telefone: { maxLength: 20 },
+  preco: { min: 0, step: '0.01' }, duracaoMinutos: { min: 1, step: 1 },
+}
+const formatar = (campo, v) =>
+  campo === 'preco' ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    : campo === 'duracaoMinutos' ? `${v} min` : v
+
+export default function Cadastro({ rota, titulo, campos }) {
+  const [itens, setItens] = useState([])
+  const [form, setForm] = useState({})
+  const [erro, setErro] = useState('')
+
+  const carregar = () => api('/' + rota).then(setItens).catch(x => setErro(x.message))
+  useEffect(() => { carregar() }, [])
+
+  async function executar(acao) {
+    try { setErro(''); await acao(); await carregar() } catch (x) { setErro(x.message) }
+  }
+
+  return (
+    <>
+      <h1>{titulo}</h1>
+      <form onSubmit={e => {
+        e.preventDefault()
+        executar(async () => { await api(form.id ? `/${rota}/${form.id}` : '/' + rota, form.id ? 'PUT' : 'POST', form); setForm({}) })
+      }}>
+        {campos.map(([nome, rotulo, tipo]) => (
+          <input key={nome} placeholder={rotulo} type={tipo || 'text'} {...regras[nome]}
+            required={nome !== 'telefone'} value={form[nome] ?? ''}
+            onChange={e => setForm({ ...form, [nome]: e.target.value })} />
+        ))}
+        <button>{form.id ? 'Salvar' : 'Adicionar'}</button>
+        {form.id && <button type="button" onClick={() => setForm({})}>Cancelar</button>}
+      </form>
+      <p className="erro">{erro}</p>
+      <ul>
+        {itens.map(i => (
+          <li key={i.id}>
+            <span>{campos.filter(([n]) => i[n] != null && i[n] !== '').map(([n]) => formatar(n, i[n])).join(', ')}</span>
+            <button onClick={() => setForm(i)}>Editar</button>
+            <button onClick={() => confirm('Excluir este item?') && executar(async () => {
+              await api(`/${rota}/${i.id}`, 'DELETE')
+              if (form.id === i.id) setForm({})
+            })}>Excluir</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
