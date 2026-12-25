@@ -3,6 +3,7 @@ package com.barbearia.backend;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.NoSuchElementException;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,7 +13,7 @@ abstract class Crud<T> {
 
     abstract void definirId(T item, Long id);
 
-    @GetMapping public List<T> listar() { return repo.findAll(); }
+    @GetMapping public List<T> listar() { return repo.findAll(Sort.by("nome", "id")); }
     @PostMapping public T criar(@Valid @RequestBody T item) {
         definirId(item, null);
         return repo.save(item);
@@ -22,7 +23,10 @@ abstract class Crud<T> {
         definirId(item, id);
         return repo.save(item);
     }
-    @DeleteMapping("/{id}") public void excluir(@PathVariable Long id) { repo.deleteById(id); }
+    @DeleteMapping("/{id}") public void excluir(@PathVariable Long id) {
+        if (!repo.existsById(id)) throw new NoSuchElementException();
+        repo.deleteById(id);
+    }
 }
 
 @RestController @RequestMapping("/api/clientes")

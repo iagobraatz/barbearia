@@ -20,3 +20,6 @@ li.CANCELADO span { text-decoration: line-through; opacity: .6; }
 .erro { color: var(--vermelho); }
 .login { max-width: 320px; text-align: center; }
 .login form { flex-direction: column; }
+.dias { display: flex; gap: 8px; margin-bottom: 8px; }
+button:disabled { opacity: .5; }
+li a { color: var(--azul); }

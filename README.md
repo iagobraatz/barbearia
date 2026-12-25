@@ -7,6 +7,9 @@ Aplicação web para a equipe de uma barbearia organizar clientes, barbeiros, se
 - Cadastro, edição e exclusão de clientes, barbeiros e serviços
 - Agenda por dia, com conclusão e cancelamento de horários
 - Horário final calculado pela duração do serviço
+- Preço registrado no momento do agendamento, preservando o histórico
+- Resumo de atendimentos e faturamento do dia
+- Confirmação de horário pelo WhatsApp
 
 ## Destaques técnicos
 - O próprio PostgreSQL impede horários sobrepostos para o mesmo barbeiro (`exclude using gist`), mesmo com requisições simultâneas. Horários cancelados liberam a vaga.
@@ -54,6 +57,9 @@ Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
 - Testes da regra de conflito com Testcontainers
 - Docker Compose para o banco
 - Página para o cliente marcar o próprio horário
+
+## Licença
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
 
 ## Autor
 **Iago Kainan Bubolz Braatz**, [github.com/iagobraatz](https://github.com/iagobraatz)

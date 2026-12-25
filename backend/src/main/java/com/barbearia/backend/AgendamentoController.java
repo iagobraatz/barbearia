@@ -7,6 +7,8 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,14 +34,17 @@ class AgendamentoController {
     }
 
     @PostMapping
-    Agendamento criar(@Valid @RequestBody Novo n) {
+    ResponseEntity<?> criar(@Valid @RequestBody Novo n) {
+        if (n.inicio().isBefore(LocalDateTime.now().minusMinutes(15)))
+            return Erros.resposta(400, "Não dá para agendar em um horário que já passou.");
         var a = new Agendamento();
         a.cliente = clientes.findById(n.clienteId()).orElseThrow();
         a.barbeiro = barbeiros.findById(n.barbeiroId()).orElseThrow();
         a.servico = servicos.findById(n.servicoId()).orElseThrow();
+        a.precoCobrado = a.servico.preco;
         a.inicio = n.inicio();
         a.fim = n.inicio().plusMinutes(a.servico.duracaoMinutos);
-        return repo.save(a);
+        return ResponseEntity.ok(repo.save(a));
     }
 
     @PatchMapping("/{id}/{status:CONCLUIDO|CANCELADO}")
@@ -65,7 +70,8 @@ class Erros {
     @ExceptionHandler(NoSuchElementException.class)
     ResponseEntity<?> naoEncontrado() { return resposta(404, "Registro não encontrado."); }
 
-    @ExceptionHandler({DateTimeParseException.class, MethodArgumentNotValidException.class})
+    @ExceptionHandler({DateTimeParseException.class, MethodArgumentNotValidException.class,
+            HttpMessageNotReadableException.class, MissingServletRequestParameterException.class})
     ResponseEntity<?> invalido() { return resposta(400, "Confira os dados informados."); }
 
     static ResponseEntity<Map<String, String>> resposta(int status, String msg) {

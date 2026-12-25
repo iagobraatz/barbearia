@@ -12,4 +12,5 @@ public class Agendamento {
     public java.time.LocalDateTime inicio;
     public java.time.LocalDateTime fim;
     public String status = "AGENDADO";
+    public java.math.BigDecimal precoCobrado;
 }
