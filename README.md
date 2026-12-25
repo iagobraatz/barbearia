@@ -1,5 +1,7 @@
 # Barbearia: sistema de agendamento
 
+![CI](https://github.com/iagobraatz/barbearia/actions/workflows/ci.yml/badge.svg)
+
 Aplicação web para a equipe de uma barbearia organizar clientes, barbeiros, serviços e horários. Projeto de estudo e portfólio, feito para rodar localmente.
 
 ## Funcionalidades
@@ -37,6 +39,13 @@ Pré-requisitos: JDK 21, Node.js 26 e PostgreSQL.
    ```
 5. Acesse http://localhost:5173
 
+## Testes
+Crie o banco `barbearia_teste` (os dados dele são apagados a cada teste) e rode, na pasta `backend`:
+```
+.\mvnw test
+```
+Cobrem login, horários sobrepostos, cancelamento e pedidos simultâneos. O GitHub Actions roda os testes, o lint e o build a cada push.
+
 ## API
 Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
 
@@ -54,7 +63,6 @@ Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
 - `frontend/`: interface em React
 
 ## Próximos passos
-- Testes da regra de conflito com Testcontainers
 - Docker Compose para o banco
 - Página para o cliente marcar o próprio horário
 

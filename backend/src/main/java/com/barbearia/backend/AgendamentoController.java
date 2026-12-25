@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 import java.time.*;
 import java.time.format.DateTimeParseException;
 import java.util.*;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -66,6 +67,10 @@ class Erros {
                 : "Não foi possível: o registro está em uso ou é inválido.";
         return resposta(409, msg);
     }
+
+    // Disputas simultâneas pelo mesmo horário podem virar deadlock no PostgreSQL
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    ResponseEntity<?> disputa() { return resposta(409, "Outro agendamento foi feito ao mesmo tempo. Tente de novo."); }
 
     @ExceptionHandler(NoSuchElementException.class)
     ResponseEntity<?> naoEncontrado() { return resposta(404, "Registro não encontrado."); }
