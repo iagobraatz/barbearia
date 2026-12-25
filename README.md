@@ -5,7 +5,8 @@
 Aplicação web para a equipe de uma barbearia organizar clientes, barbeiros, serviços e horários. Projeto de estudo e portfólio, feito para rodar localmente.
 
 ## Funcionalidades
-- Login com token JWT (válido por 8 horas)
+- Usuários no banco, senhas com BCrypt e token JWT válido por 8 horas
+- Perfis: o administrador gerencia usuários, barbeiros e serviços; o atendente cuida da agenda e dos clientes
 - Cadastro, edição e exclusão de clientes, barbeiros e serviços
 - Agenda por dia, com conclusão e cancelamento de horários
 - Horário final calculado pela duração do serviço
@@ -28,7 +29,7 @@ Java 21, Spring Boot 4.2, Spring Data JPA, PostgreSQL, React 19, React Router e 
 Pré-requisitos: JDK 21, Node.js 26 e PostgreSQL.
 
 1. Crie um banco chamado `barbearia`. O usuário esperado é `postgres`.
-2. Copie `backend/application-local.properties.example` para `backend/src/main/resources/application-local.properties` e preencha a senha do banco, o usuário e a senha de acesso e o segredo do JWT (32 caracteres ou mais).
+2. Copie `backend/application-local.properties.example` para `backend/src/main/resources/application-local.properties` e preencha a senha do banco, o login e a senha do primeiro administrador e o segredo do JWT (32 caracteres ou mais).
 3. Inicie o backend (porta 8080):
    ```
    cd backend
@@ -57,6 +58,7 @@ Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
 | POST | `/api/login` | Entrar |
 | GET, POST | `/api/clientes`, `/api/barbeiros`, `/api/servicos` | Listar e criar |
 | PUT, DELETE | `/api/{recurso}/{id}` | Editar e excluir |
+| GET, POST, DELETE | `/api/usuarios` | Gerenciar usuários (somente administrador) |
 | GET | `/api/agendamentos?dia=AAAA-MM-DD` | Agenda do dia |
 | POST | `/api/agendamentos` | Agendar |
 | PUT | `/api/agendamentos/{id}` | Reagendar |

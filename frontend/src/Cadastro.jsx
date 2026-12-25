@@ -9,7 +9,7 @@ const formatar = (campo, v) =>
   campo === 'preco' ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
     : campo === 'duracaoMinutos' ? `${v} min` : v
 
-export default function Cadastro({ rota, titulo, campos }) {
+export default function Cadastro({ rota, titulo, campos, somenteLeitura }) {
   const [itens, setItens] = useState([])
   const [form, setForm] = useState({})
   const [erro, setErro] = useState('')
@@ -28,7 +28,7 @@ export default function Cadastro({ rota, titulo, campos }) {
   return (
     <>
       <h1>{titulo}</h1>
-      <form onSubmit={e => {
+      {!somenteLeitura && <form onSubmit={e => {
         e.preventDefault()
         executar(async () => { await api(form.id ? `/${rota}/${form.id}` : '/' + rota, form.id ? 'PUT' : 'POST', form); setForm({}) })
       }}>
@@ -39,17 +39,19 @@ export default function Cadastro({ rota, titulo, campos }) {
         ))}
         <button disabled={ocupado}>{form.id ? 'Salvar' : 'Adicionar'}</button>
         {form.id && <button type="button" onClick={() => setForm({})}>Cancelar</button>}
-      </form>
+      </form>}
       <p className="erro" role="alert">{erro}</p>
       <ul>
         {itens.map(i => (
           <li key={i.id}>
             <span>{campos.filter(([n]) => i[n] != null && i[n] !== '').map(([n]) => formatar(n, i[n])).join(', ')}</span>
+            {!somenteLeitura && <>
             <button onClick={() => setForm(i)}>Editar</button>
             <button disabled={ocupado} onClick={() => confirm('Excluir este item?') && executar(async () => {
               await api(`/${rota}/${i.id}`, 'DELETE')
               if (form.id === i.id) setForm({})
             })}>Excluir</button>
+            </>}
           </li>
         ))}
       </ul>

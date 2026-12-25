@@ -17,10 +17,9 @@ export default function Agenda() {
   const ignorar = editando?.id
   const horaEscolhida = livres.includes(form.hora) ? form.hora : ''
 
-  const carregar = useCallback(async () => {
-    if (!dia) return
-    try { setItens(await api('/agendamentos?dia=' + dia)) } catch (x) { setErro(x.message) }
-  }, [dia])
+  const carregar = useCallback(
+    () => dia ? api('/agendamentos?dia=' + dia).then(setItens).catch(x => setErro(x.message))
+      : Promise.resolve(), [dia])
   useEffect(() => { carregar() }, [carregar])
   useEffect(() => {
     if (!dia || !barbeiroId || !servicoId) return

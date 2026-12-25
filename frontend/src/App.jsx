@@ -3,6 +3,7 @@ import { NavLink, Navigate, Routes, Route } from 'react-router'
 import { api } from './api'
 import Agenda from './Agenda.jsx'
 import Cadastro from './Cadastro.jsx'
+import Usuarios from './Usuarios.jsx'
 
 const cadastros = {
   clientes: { titulo: 'Clientes', campos: [['nome', 'Nome'], ['telefone', 'Telefone']] },
@@ -12,6 +13,7 @@ const cadastros = {
 
 export default function App() {
   const [token, setToken] = useState(sessionStorage.getItem('token'))
+  const [perfil, setPerfil] = useState(sessionStorage.getItem('perfil'))
   const [erro, setErro] = useState('')
 
   async function entrar(e) {
@@ -20,11 +22,15 @@ export default function App() {
     try {
       const r = await api('/login', 'POST', Object.fromEntries(new FormData(e.target)))
       sessionStorage.setItem('token', r.token)
+      sessionStorage.setItem('perfil', r.perfil)
+      setPerfil(r.perfil)
       setToken(r.token)
     } catch (x) { setErro(x.message) }
   }
 
-  if (!token) return (
+  const admin = perfil === 'ADMIN'
+
+  if (!token || !perfil) return (
     <main className="login">
       <h1>Barbearia</h1>
       <form onSubmit={entrar}>
@@ -41,14 +47,16 @@ export default function App() {
       <nav>
         <NavLink to="/">Agenda</NavLink>
         {Object.entries(cadastros).map(([k, v]) => <NavLink key={k} to={'/' + k}>{v.titulo}</NavLink>)}
+        {admin && <NavLink to="/usuarios">Usuários</NavLink>}
         <button onClick={() => { sessionStorage.clear(); setToken(null) }}>Sair</button>
       </nav>
       <main>
         <Routes>
           <Route path="/" element={<Agenda />} />
           {Object.entries(cadastros).map(([k, v]) => (
-            <Route key={k} path={'/' + k} element={<Cadastro key={k} rota={k} {...v} />} />
+            <Route key={k} path={'/' + k} element={<Cadastro key={k} rota={k} {...v} somenteLeitura={!admin && k !== 'clientes'} />} />
           ))}
+          {admin && <Route path="/usuarios" element={<Usuarios />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

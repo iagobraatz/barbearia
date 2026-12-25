@@ -13,6 +13,7 @@ export async function api(caminho, metodo = 'GET', corpo) {
     location.reload()
     return new Promise(() => {}) // aguarda a página recarregar
   }
+  if (r.status === 403) throw new Error('Você não tem permissão para isso.')
   const texto = await r.text()
   let dados = null
   try { dados = texto ? JSON.parse(texto) : null } catch { /* resposta sem JSON */ }
