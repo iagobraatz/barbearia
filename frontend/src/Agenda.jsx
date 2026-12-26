@@ -26,7 +26,7 @@ export default function Agenda() {
     let atual = true
     const consulta = new URLSearchParams({ dia, barbeiroId, servicoId, ...(ignorar && { ignorar }) })
     api('/agendamentos/horarios?' + consulta)
-      .then(h => atual && setLivres(h)).catch(x => setErro(x.message))
+      .then(h => atual && setLivres(h)).catch(x => atual && setErro(x.message))
     return () => { atual = false }
   }, [dia, barbeiroId, servicoId, ignorar, itens])
   useEffect(() => {
@@ -70,7 +70,7 @@ export default function Agenda() {
 
   function whatsapp(a) {
     const n = a.cliente.telefone.replace(/\D/g, '')
-    const texto = `Olá, ${a.cliente.nome}! Confirmando seu horário em ${dia.split('-').reverse().join('/')} às ${a.inicio.slice(11, 16)}.`
+    const texto = `Olá, ${a.cliente.nome}! Confirmando seu horário em ${a.inicio.slice(0, 10).split('-').reverse().join('/')} às ${a.inicio.slice(11, 16)}.`
     return `https://wa.me/${n.length <= 11 ? '55' + n : n}?text=${encodeURIComponent(texto)}`
   }
 

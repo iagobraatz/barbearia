@@ -6,6 +6,7 @@ Aplicação web para a equipe de uma barbearia organizar clientes, barbeiros, se
 
 ## Funcionalidades
 - Usuários no banco, senhas com BCrypt e token JWT válido por 8 horas
+- Cada usuário pode trocar a própria senha
 - Perfis: o administrador gerencia usuários, barbeiros e serviços; o atendente cuida da agenda e dos clientes
 - Cadastro, edição e exclusão de clientes, barbeiros e serviços
 - Agenda por dia, com conclusão e cancelamento de horários
@@ -59,6 +60,7 @@ Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
 | GET, POST | `/api/clientes`, `/api/barbeiros`, `/api/servicos` | Listar e criar |
 | PUT, DELETE | `/api/{recurso}/{id}` | Editar e excluir |
 | GET, POST, DELETE | `/api/usuarios` | Gerenciar usuários (somente administrador) |
+| PUT | `/api/minha-senha` | Trocar a própria senha |
 | GET | `/api/agendamentos?dia=AAAA-MM-DD` | Agenda do dia |
 | POST | `/api/agendamentos` | Agendar |
 | PUT | `/api/agendamentos/{id}` | Reagendar |

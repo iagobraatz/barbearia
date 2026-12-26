@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 class AgendamentoController {
     private static final LocalTime ABERTURA = LocalTime.of(9, 0);
     private static final LocalTime FECHAMENTO = LocalTime.of(19, 0);
+    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     record Novo(@NotNull Long clienteId, @NotNull Long barbeiroId, @NotNull Long servicoId,
                 @NotNull LocalDateTime inicio) {}
@@ -34,6 +36,7 @@ class AgendamentoController {
     List<String> horarios(@RequestParam String dia, @RequestParam Long barbeiroId,
                           @RequestParam Long servicoId, @RequestParam(required = false) Long ignorar) {
         var d = LocalDate.parse(dia);
+        if (!barbeiros.existsById(barbeiroId)) throw new NoSuchElementException();
         var duracao = servicos.findById(servicoId).orElseThrow().duracaoMinutos;
         var ocupados = agenda(d).stream().filter(a -> a.barbeiro.id.equals(barbeiroId)
                 && !a.status.equals("CANCELADO") && !a.id.equals(ignorar)).toList();
@@ -90,7 +93,7 @@ class AgendamentoController {
     }
 
     private String problema(LocalDateTime inicio, LocalDateTime fim) {
-        if (inicio.isBefore(LocalDateTime.now().minusMinutes(15)))
+        if (inicio.isBefore(LocalDateTime.now(FUSO).minusMinutes(15)))
             return "Não dá para agendar em um horário que já passou.";
         if (inicio.getDayOfWeek() == DayOfWeek.SUNDAY)
             return "A barbearia não abre aos domingos.";

@@ -7,12 +7,15 @@ export default function Usuarios() {
   const [itens, setItens] = useState([])
   const [form, setForm] = useState(vazio)
   const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
 
   const carregar = useCallback(() => api('/usuarios').then(setItens).catch(x => setErro(x.message)), [])
   useEffect(() => { carregar() }, [carregar])
 
   async function executar(acao) {
+    setOcupado(true)
     try { setErro(''); await acao(); await carregar() } catch (x) { setErro(x.message) }
+    setOcupado(false)
   }
 
   const campo = nome => ({
@@ -33,14 +36,14 @@ export default function Usuarios() {
           <option value="ATENDENTE">Atendente</option>
           <option value="ADMIN">Administrador</option>
         </select>
-        <button>Adicionar</button>
+        <button disabled={ocupado}>Adicionar</button>
       </form>
       <p className="erro" role="alert">{erro}</p>
       <ul>
         {itens.map(u => (
           <li key={u.id}>
             <span>{u.login}, {u.perfil === 'ADMIN' ? 'administrador' : 'atendente'}</span>
-            <button onClick={() => confirm('Excluir este usuário?') &&
+            <button disabled={ocupado} onClick={() => confirm('Excluir este usuário?') &&
               executar(() => api(`/usuarios/${u.id}`, 'DELETE'))}>Excluir</button>
           </li>
         ))}

@@ -4,6 +4,7 @@ import { api } from './api'
 import Agenda from './Agenda.jsx'
 import Cadastro from './Cadastro.jsx'
 import Usuarios from './Usuarios.jsx'
+import MinhaSenha from './MinhaSenha.jsx'
 
 const cadastros = {
   clientes: { titulo: 'Clientes', campos: [['nome', 'Nome'], ['telefone', 'Telefone']] },
@@ -15,10 +16,12 @@ export default function App() {
   const [token, setToken] = useState(sessionStorage.getItem('token'))
   const [perfil, setPerfil] = useState(sessionStorage.getItem('perfil'))
   const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
 
   async function entrar(e) {
     e.preventDefault()
     setErro('')
+    setOcupado(true)
     try {
       const r = await api('/login', 'POST', Object.fromEntries(new FormData(e.target)))
       sessionStorage.setItem('token', r.token)
@@ -26,6 +29,7 @@ export default function App() {
       setPerfil(r.perfil)
       setToken(r.token)
     } catch (x) { setErro(x.message) }
+    setOcupado(false)
   }
 
   const admin = perfil === 'ADMIN'
@@ -36,8 +40,8 @@ export default function App() {
       <form onSubmit={entrar}>
         <input name="usuario" placeholder="Usuário" required />
         <input name="senha" type="password" placeholder="Senha" required />
-        <button>Entrar</button>
-        <p className="erro">{erro}</p>
+        <button disabled={ocupado}>Entrar</button>
+        <p className="erro" role="alert">{erro}</p>
       </form>
     </main>
   )
@@ -48,7 +52,8 @@ export default function App() {
         <NavLink to="/">Agenda</NavLink>
         {Object.entries(cadastros).map(([k, v]) => <NavLink key={k} to={'/' + k}>{v.titulo}</NavLink>)}
         {admin && <NavLink to="/usuarios">Usuários</NavLink>}
-        <button onClick={() => { sessionStorage.clear(); setToken(null) }}>Sair</button>
+        <NavLink to="/senha">Minha senha</NavLink>
+        <button onClick={() => { sessionStorage.clear(); setToken(null); setPerfil(null) }}>Sair</button>
       </nav>
       <main>
         <Routes>
@@ -57,6 +62,7 @@ export default function App() {
             <Route key={k} path={'/' + k} element={<Cadastro key={k} rota={k} {...v} somenteLeitura={!admin && k !== 'clientes'} />} />
           ))}
           {admin && <Route path="/usuarios" element={<Usuarios />} />}
+          <Route path="/senha" element={<MinhaSenha />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

@@ -36,11 +36,23 @@ class LoginController {
                 JwsHeader.with(MacAlgorithm.HS256).build(), dados)).getTokenValue();
         return ResponseEntity.ok(Map.of("token", token, "perfil", u.perfil));
     }
+
+    record Troca(@NotBlank String atual, @NotBlank @Size(min = 8, max = 72) String nova) {}
+
+    // 400 e não 401: senha atual errada não deve encerrar a sessão
+    @PutMapping("/api/minha-senha")
+    ResponseEntity<?> trocarSenha(@Valid @RequestBody Troca t, Principal eu) {
+        var u = repo.findByLogin(eu.getName()).orElseThrow();
+        if (!cripto.matches(t.atual(), u.senha)) return Erros.resposta(400, "Senha atual incorreta.");
+        u.senha = cripto.encode(t.nova());
+        repo.save(u);
+        return ResponseEntity.noContent().build();
+    }
 }
 
 @RestController @RequestMapping("/api/usuarios")
 class UsuarioController {
-    record Novo(@NotBlank @Size(max = 50) String login, @NotNull @Size(min = 8, max = 72) String senha,
+    record Novo(@NotBlank @Size(max = 50) String login, @NotBlank @Size(min = 8, max = 72) String senha,
                 @NotNull @Pattern(regexp = "ADMIN|ATENDENTE") String perfil) {}
     record Dados(Long id, String login, String perfil) {}
 

@@ -34,6 +34,7 @@ class BackendApplicationTests {
     @Autowired ClienteRepo clientes;
     @Autowired BarbeiroRepo barbeiros;
     @Autowired ServicoRepo servicos;
+    @Autowired UsuarioRepo usuarios;
 
     // Sempre a próxima segunda, para os testes não caírem em um domingo
     private final LocalDate segunda = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY));
@@ -123,6 +124,44 @@ class BackendApplicationTests {
         String token = JsonPath.read(resposta, "$.token");
         assertEquals(200, status(get("/api/usuarios").header("Authorization", "Bearer " + token)));
         assertEquals(403, status(get("/api/usuarios").with(jwt())));
+    }
+
+    private String horarios(LocalDate dia, String ignorar) throws Exception {
+        return mvc.perform(get("/api/agendamentos/horarios").with(jwt())
+                        .param("dia", dia.toString()).param("ignorar", ignorar)
+                        .param("barbeiroId", "" + barbeiros.findAll().getFirst().id)
+                        .param("servicoId", "" + servicos.findAll().getFirst().id))
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void reajusteNaoMudaPrecoJaAgendado() throws Exception {
+        assertEquals(200, agendar("10:00"));
+        var servico = servicos.findAll().getFirst();
+        servico.preco = new BigDecimal("99.00");
+        servicos.save(servico);
+        var caminho = "/api/agendamentos/" + agendamentos.findAll().getFirst().id;
+        assertEquals(200, status(put(caminho).with(jwt())
+                .contentType(MediaType.APPLICATION_JSON).content(corpo.formatted("11:00"))));
+        assertEquals(0, BigDecimal.TEN.compareTo(agendamentos.findAll().getFirst().precoCobrado));
+    }
+
+    @Test
+    void horariosConsideramReagendamentoEDomingo() throws Exception {
+        assertEquals(200, agendar("10:00"));
+        var id = "" + agendamentos.findAll().getFirst().id;
+        assertFalse(horarios(segunda, "").contains("10:00"));
+        assertTrue(horarios(segunda, id).contains("10:00"));
+        assertEquals("[]", horarios(segunda.minusDays(1), ""));
+    }
+
+    @Test
+    void protegeOProprioUsuario() throws Exception {
+        var eu = jwt().jwt(j -> j.subject("teste")).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        var id = usuarios.findByLogin("teste").orElseThrow().id;
+        assertEquals(409, status(delete("/api/usuarios/" + id).with(eu)));
+        assertEquals(400, status(put("/api/minha-senha").with(eu).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"atual\":\"errada00\",\"nova\":\"outrasenha1\"}")));
     }
 
     @Test
