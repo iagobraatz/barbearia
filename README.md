@@ -4,6 +4,17 @@
 
 Aplicação web para a equipe de uma barbearia organizar clientes, barbeiros, serviços e horários. Projeto de estudo e portfólio, feito para rodar localmente.
 
+## Telas
+
+### Agenda do dia
+![Agenda do dia com horários agendados e concluídos](docs/agenda.png)
+
+### Horários livres
+![Lista de horários livres do barbeiro escolhido](docs/horarios.png)
+
+### Usuários e perfis
+![Tela de usuários com administrador e atendente](docs/usuarios.png)
+
 ## Funcionalidades
 - Usuários no banco, senhas com BCrypt e token JWT válido por 8 horas
 - Cada usuário pode trocar a própria senha
@@ -49,7 +60,7 @@ Crie o banco `barbearia_teste` (os dados dele são apagados a cada teste) e rode
 ```
 .\mvnw test
 ```
-Cobrem login, horários sobrepostos, expediente, reagendamento, horários livres, cancelamento e pedidos simultâneos. O GitHub Actions roda os testes, o lint e o build a cada push.
+Cobrem login, horários sobrepostos, expediente, reagendamento, horários livres, cancelamento, permissões, preço histórico e pedidos simultâneos. O GitHub Actions roda os testes, o lint e o build a cada push.
 
 ## API
 Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
@@ -59,7 +70,8 @@ Todas as rotas, exceto o login, exigem `Authorization: Bearer <token>`.
 | POST | `/api/login` | Entrar |
 | GET, POST | `/api/clientes`, `/api/barbeiros`, `/api/servicos` | Listar e criar |
 | PUT, DELETE | `/api/{recurso}/{id}` | Editar e excluir |
-| GET, POST, DELETE | `/api/usuarios` | Gerenciar usuários (somente administrador) |
+| GET, POST | `/api/usuarios` | Listar e criar usuários (somente administrador) |
+| DELETE | `/api/usuarios/{id}` | Excluir usuário (somente administrador) |
 | PUT | `/api/minha-senha` | Trocar a própria senha |
 | GET | `/api/agendamentos?dia=AAAA-MM-DD` | Agenda do dia |
 | POST | `/api/agendamentos` | Agendar |
